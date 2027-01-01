@@ -3,7 +3,7 @@
 ## Name: Talented
 ## Notes: The Talent Template Editor
 ## Author: Jerry (original); Konferge (Valanior adaptation)
-## Version: 0.4.0
+## Version: 0.4.1
 ## OptionalDeps: Ace3, Valanior
 ## SavedVariables: TalentedValaniorDB
 ## X-Category: Interface Enhancements

@@ -4,6 +4,10 @@
 
 These version tags preserve the actual local source checkpoints. This repository was first published at 0.4.3.
 
+## 0.4.1
+
+- Replace paginated rune browsing with a continuous, virtualized 12-row list and scrollbar/mouse wheel.
+
 ## 0.4.0
 
 - Rebased the Valanior adaptation on Jerry's original Talented v2.4.6c-release, with the separate SpecTabs module.
