@@ -4,6 +4,10 @@
 
 These version tags preserve the actual local source checkpoints. This repository was first published at 0.4.3.
 
+## 0.4.3
+
+- Center the larger login-to-scan message in the empty Known/Missing rune list.
+
 ## 0.4.2
 
 - Save known runes by realm and character, scan on login and update learned rune ranks.

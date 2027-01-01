@@ -88,7 +88,6 @@ local function refresh()
     panel.state=s
     if template and s and s.collection then panel.collectionKey=s.collection.key end
     local collectionOptions=template and s and R.CollectionOptions(s.classId) or {}
-    panel.collectionNote:SetText(template and not (s and s.collectionReady) and ('Log into a '..template.class:sub(1,1)..template.class:sub(2):lower()..' to scan known runes.') or '')
 
     panel.title:SetText(template and 'Talented – Template Runes' or 'Talented – Rune Collection')
     panel.help:SetText(template and 'Click to add/remove; right-click a planned rune to change rank.' or 'Click collected rune to equip; click equipped rune or slot to remove.')
@@ -115,6 +114,11 @@ local function refresh()
         for _,l in ipairs(s.loadouts) do if l.active then active=l.title end end
         panel.loadout:SetText(active)
     else panel.progress:SetText('Valanior rune data unavailable.');panel.slotCount:SetText('');panel.loadout:SetText('Loadouts') end
+    -- Unknown collections are not empty collections. Explain the empty
+    -- Known/Missing result in the list itself, without covering available rows.
+    panel.collectionNote:SetText(template and not (s and s.collectionReady)
+        and (panel.filter=='Collected' or panel.filter=='Missing') and #list==0
+        and ('Log into a '..template.class:sub(1,1)..template.class:sub(2):lower()..' to scan known runes.') or '')
     panel.list=list
     local max=math.max(0,#list-VISIBLE_ROWS)
     panel.offset=math.max(0,math.min(max,panel.offset or 0))
@@ -180,7 +184,10 @@ local function createPanel()
     f.title=label(f,'Talented – Rune Collection',16,-13,'GameFontNormalLarge')
     f.progress=label(f,'',238,-17,'GameFontHighlight')
     f.slotCount=label(f,'',16,-54,'GameFontHighlightSmall')
-    f.collectionNote=label(f,'',238,-459,'GameFontHighlightSmall')
+    f.collectionNote=f:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
+    f.collectionNote:SetPoint('CENTER',f,'TOPLEFT',491.5,-283)
+    f.collectionNote:SetWidth(485)
+    f.collectionNote:SetJustifyH('CENTER')
     f.collectionNote:SetTextColor(1,.8,.25)
     f.loadout=button(f,'Loadouts',194,14,-79,function(self)
         local s=actionState();if not s or not s.ready then return end
