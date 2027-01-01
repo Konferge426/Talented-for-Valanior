@@ -27,6 +27,15 @@ This is an early testing release; offline regression tests passed and some UI fe
 
 See [CHANGELOG.md](CHANGELOG.md) for the version history. Earlier local prototypes are summarized as development history rather than published as installable releases.
 
+##Screenshots
+<img width="705" height="543" alt="image" src="https://github.com/user-attachments/assets/2e812211-6594-42df-a283-a707ac53b51e" />
+<img width="713" height="525" alt="image" src="https://github.com/user-attachments/assets/cdc05bcb-2789-4abb-8a34-82dee5491fbe" />
+<img width="545" height="387" alt="image" src="https://github.com/user-attachments/assets/2d3e6da2-4e1e-4777-bd18-d7def3a6823d" />
+<img width="537" height="385" alt="image" src="https://github.com/user-attachments/assets/f6e755cc-7dd3-415e-ba96-28ff6a737398" />
+<img width="613" height="407" alt="image" src="https://github.com/user-attachments/assets/2bf271cd-c252-41d8-9b37-9b45b090afae" />
+<img width="611" height="409" alt="image" src="https://github.com/user-attachments/assets/82aadc9f-6a77-41af-b0e9-a7254498ba37" />
+
+
 ## Credits and license
 
 Original Talented: **Jerry**. Valanior adaptation: **Konferge**. This project is based directly on [original Talented v2.4.6c-release](https://www.wowace.com/projects/project-2386/files/441991), July 29, 2010, under the zlib/libpng license. The original archive SHA-256 is `721f04192e3db1c121cfcd52a73540664ac18b909a50131fd81d821546baf3b8`. Original library and texture files and notices are retained.
