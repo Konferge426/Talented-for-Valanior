@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Talented for Valanior - Spec Tabs
+## Notes: Original Talented specialization tabs
+## Author: Jerry
+## Dependency: Talented
+## LoadOnDemand: 1
+## Version: 0.4.0
+## DefaultState: Enabled
+
+core.lua

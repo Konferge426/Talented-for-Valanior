@@ -1,0 +1,42 @@
+Talented for Valanior — version 0.4.0
+Original Talented by Jerry (v2.4.6c-release, July 29, 2010).
+Valanior-specific adaptation by Konferge, 2026–2027.
+
+Upstream archive source: https://www.wowace.com/projects/project-2386/files/441991
+Upstream project license: zlib/libpng (as listed on the original project).
+License text: https://opensource.org/license/zlib
+
+This is an altered version of the original Talented. Changes include custom
+Valanior talent data and calculator links, four-tree UI, guarded live talent
+mapping, rune collection and template plans, talent search, talent dragging,
+specialization information, reset/target workflow, and visual/menu fixes.
+The core source and SpecTabs module were taken directly from Jerry's original
+2010 distribution, not from the Kader edition. The original upstream changelog
+and embedded library attribution are retained. This is an unofficial addon,
+not affiliated with Valanior or Blizzard.
+
+zlib/libpng License
+Copyright (c) the original respective authors and contributors.
+
+This software is provided 'as-is', without any express or implied warranty.
+In no event will the authors be held liable for any damages arising from
+the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+Embedded Ace3 and other libraries retain their own upstream notices.
+Data tables refer to Valanior game spell IDs, talent positions, ranks, and
+rune identifiers. No game client archives, credentials, or personal saved
+variables are included.

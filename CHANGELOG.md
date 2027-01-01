@@ -1,0 +1,22 @@
+# Changelog
+
+## Reconstructed version history
+
+These version tags preserve the actual local source checkpoints. This repository was first published at 0.4.3.
+
+## 0.4.0
+
+- Rebased the Valanior adaptation on Jerry's original Talented v2.4.6c-release, with the separate SpecTabs module.
+- Four talent trees for each of the ten classes; validated Valanior talent ranks and prerequisites; 61-point planning limit.
+- Import and export Valanior calculator talent URLs; guard live talent mapping and explicit Apply.
+- Open the live rune collection, equip/remove collected runes, create loadouts, filter and search. Preserve native banish/refund functionality.
+- Plan runes independently in saved templates, including uncollected runes and rank selection; 14 combat and 2 utility slots.
+- Optional suppression of new rune alerts, learned spell drag-to-action-bar, four-tree talent search, specialization information, streamlined target/reset workflow.
+- Correct rune slot icons, opaque rune window, search field styling, class submenu click behavior.
+
+## Earlier local development (December 29–January 1)
+
+- Valanior.1: four-tree adaptation and calculator codec.
+- Valanior.2: live rune collection, spell dragging, specialization details, target/reset flow.
+- Valanior.3: template rune plans and talent search. Additional visual/menu fixes followed.
+- Legacy prototype source is not redistributed; 0.4.0 is the clean original-source rebase.

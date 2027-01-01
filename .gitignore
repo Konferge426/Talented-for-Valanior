@@ -1,0 +1,9 @@
+WTF/
+Cache/
+*.zip
+*.mpq
+*.MPQ
+*.dbc
+*.bak
+.env
+__pycache__/
