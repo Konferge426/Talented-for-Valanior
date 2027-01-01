@@ -33,7 +33,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the version history. Earlier local prototyp
 <img width="545" height="387" alt="image" src="https://github.com/user-attachments/assets/2d3e6da2-4e1e-4777-bd18-d7def3a6823d" />
 <img width="537" height="385" alt="image" src="https://github.com/user-attachments/assets/f6e755cc-7dd3-415e-ba96-28ff6a737398" />
 <img width="613" height="407" alt="image" src="https://github.com/user-attachments/assets/2bf271cd-c252-41d8-9b37-9b45b090afae" />
-<img width="611" height="409" alt="image" src="https://github.com/user-attachments/assets/82aadc9f-6a77-41af-b0e9-a7254498ba37" />
+<img width="615" height="405" alt="image" src="https://github.com/user-attachments/assets/c1700f04-6b86-4c60-bfd5-76eaac5e6a11" />
+
 
 
 ## Credits and license
