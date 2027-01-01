@@ -102,3 +102,34 @@ function Talented:GetButtonTarget(button)
 	end
 	return target
 end
+
+-- A single current/target badge is easier to read than two tiny numbers.
+-- Keep it independent from ElvUI's original GetButtonTarget skin hooks.
+function Talented:UpdateTargetBadge(button,current,target)
+    local badge=button.valaniorTargetBadge
+    if button.target then button.target:Hide();button.target.texture:Hide() end
+    if target==nil or (current==0 and target==0) then
+        if badge then badge:Hide() end
+        return badge
+    end
+    if not badge then
+        badge=CreateFrame("Frame",nil,button)
+        badge:SetSize(35,17);badge:SetPoint("BOTTOM",button,"BOTTOM",0,-3)
+        badge:SetFrameLevel(button:GetFrameLevel()+4)
+        badge:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1,insets={left=1,right=1,top=1,bottom=1}})
+        badge:SetBackdropColor(.035,.035,.045,.96)
+        badge:SetBackdropBorderColor(.45,.45,.48,1)
+        badge.text=badge:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        badge.text:SetPoint("CENTER",badge,"CENTER",0,0)
+        local font=badge.text:GetFont()
+        if font then badge.text:SetFont(font,14,"OUTLINE") end
+        button.valaniorTargetBadge=badge
+    end
+    button.rank:Hide();button.rank.texture:Hide()
+    badge.text:SetText(current.."/"..target)
+    if current<target then badge.text:SetTextColor(.35,.88,1)
+    elseif current==target then badge.text:SetTextColor(.4,1,.45)
+    else badge.text:SetTextColor(1,.35,.34) end
+    badge:Show()
+    return badge
+end

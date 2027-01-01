@@ -4,6 +4,12 @@
 
 These version tags preserve the actual local source checkpoints. This repository was first published at 0.4.3.
 
+## 0.4.2
+
+- Save known runes by realm and character, scan on login and update learned rune ranks.
+- Choose the same-class character collection in a template; Known and Missing distinguish an unscanned character from a genuinely empty collection.
+- Display a single larger current/target rank badge using cyan, green, and red; hide 0/0 badges.
+
 ## 0.4.1
 
 - Replace paginated rune browsing with a continuous, virtualized 12-row list and scrollbar/mouse wheel.

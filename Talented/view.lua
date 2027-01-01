@@ -242,24 +242,7 @@ function TalentView:Update()
 					end
 				end
 				local targetvalue = target and target[tab][index]
-				if targetvalue and (targetvalue > 0 or rank > 0) then
-					local btarget = Talented:GetButtonTarget(button)
-					btarget:Show()
-					btarget.texture:Show()
-					btarget:SetText(targetvalue)
-					local tcolor
-					if rank < targetvalue then
-						tcolor = LIGHTBLUE_FONT_COLOR
-					elseif rank == targetvalue then
-						tcolor = GRAY_FONT_COLOR
-					else
-						tcolor = RED_FONT_COLOR
-					end
-					btarget:SetVertexColor(tcolor.r, tcolor.g, tcolor.b)
-				elseif button.target then
-					button.target:Hide()
-					button.target.texture:Hide()
-				end
+                Talented:UpdateTargetBadge(button,rank,targetvalue)
 			end
 		end
 		local frame = self:GetUIElement(tab)

@@ -13,7 +13,7 @@ end
 local function lower(s) return string.lower(tostring(s or '')) end
 local function trim(s) return (s:gsub('^%s+',''):gsub('%s+$','')) end
 function R.New(db,classId,spellInfo,description,send)
-    local S={db=db,entries={},byGroup={},owned={},banished={},slots={},loadouts={},ready=false,send=send,describe=description}
+    local S={db=db,classId=classId,entries={},byGroup={},owned={},banished={},slots={},loadouts={},ready=false,send=send,describe=description}
     for group,ids in pairs(db.RunesByGroup or {}) do
         local first=db.Runes[ids[1]]
         if first and not omitted[group] and classAllowed(first.allowableClass,classId) then
@@ -50,8 +50,9 @@ function R.New(db,classId,spellInfo,description,send)
         self.banished[group]=nil;self.owned[group]=spell;return true
     end
     function S:Snapshot(known,banished,loadouts,slots)
-        self.owned={};self.banished={};self.slots={};self.loadouts={};self.ready=false
         if type(known)~='table' or type(banished)~='table' or type(loadouts)~='table' or type(slots)~='table' then return false end
+        for _,spell in pairs(known) do if not self.db.Runes[tonumber(spell)] then return false end end
+        self.owned={};self.banished={};self.slots={};self.loadouts={};self.ready=false
         for _,spell in ipairs(known) do self:NewRune(spell) end
         for _,group in ipairs(banished) do group=tonumber(group);if group and not self.owned[group] then self.banished[group]=true end end
         self:SetSlots(slots);self:SetLoadouts(loadouts);self.ready=true;return true
@@ -66,7 +67,9 @@ function R.New(db,classId,spellInfo,description,send)
         local rows={};query=lower(trim(tostring(query or '')))
         for _,row in ipairs(self.entries) do
             local owned=self.owned[row.group];local equipped=self:Equipped(row.group)
-            local ok=status=='All' or not status or (status=='Collected' and owned) or (status=='Missing' and self.ready and not owned) or (status=='Equipped' and equipped)
+            local collectionReady=self.ready
+            if self.isTemplate then collectionReady=self.collectionReady end
+            local ok=status=='All' or not status or (status=='Collected' and collectionReady and owned) or (status=='Missing' and collectionReady and not owned) or (status=='Equipped' and equipped)
             ok=ok and (not slotFilter or slotFilter=='All types' or (slotFilter=='Combat' and row.slotType==1) or (slotFilter=='Utility' and row.slotType==2))
             if ok then
                 local matches=query=='' or lower(row.name..' '..row.keywords):find(query,1,true)
@@ -110,13 +113,69 @@ function R.New(db,classId,spellInfo,description,send)
     return S
 end
 
+
+-- Account-local, realm-scoped snapshots keyed by the character GUID.
+-- No inference from an empty or missing response.
+local function nonempty(s) return type(s)=='string' and s~='' end
+function R.Identity()
+    if not (UnitGUID and UnitName and UnitClass and GetRealmName) then return end
+    local key=UnitGUID('player');local name=UnitName('player');local realm=GetRealmName()
+    local _,token,classId=UnitClass('player')
+    classId=classId or (T.Valanior and T.Valanior.Classes[token] and T.Valanior.Classes[token].id)
+    if nonempty(key) and nonempty(name) and nonempty(realm) and type(classId)=='number' then
+        return {key=key,name=name,realm=realm,classId=classId}
+    end
+end
+local function cacheFor(realm,create)
+    if not (nonempty(realm) and T.db and T.db.global) then return end
+    local g=T.db.global
+    if not g.runeCollections and create then g.runeCollections={} end
+    local all=g.runeCollections
+    if type(all)~='table' then return end
+    if not all[realm] and create then all[realm]={} end
+    return all[realm]
+end
+function R.CacheSnapshot(identity,owned,banished)
+    if type(identity)~='table' or not nonempty(identity.key) or not nonempty(identity.name) or not nonempty(identity.realm) or type(identity.classId)~='number' or type(owned)~='table' or type(banished)~='table' then return false end
+    local db=cacheFor(identity.realm,true);if not db then return false end
+    local known,blocked={},{}
+    for group,spell in pairs(owned) do known[group]=spell end
+    for group,v in pairs(banished) do if v then blocked[group]=true end end
+    db[identity.key]={key=identity.key,name=identity.name,realm=identity.realm,classId=identity.classId,owned=known,banished=blocked,scanned=(time and time()) or (os and os.time and os.time()) or 1,ready=true}
+    return true
+end
+function R.CollectionOptions(classId)
+    local realm=GetRealmName and GetRealmName()
+    local db=cacheFor(realm,false) or {}
+    local identity=R.Identity()
+    local options={}
+    for key,row in pairs(db) do
+        if type(row)=='table' and row.realm==realm and row.classId==classId and row.ready==true and row.key==key and type(row.owned)=='table' then options[#options+1]=row end
+    end
+    if identity and identity.classId==classId and not db[identity.key] then options[#options+1]=identity end
+    table.sort(options,function(a,b)
+        if identity then
+            if a.key==identity.key and b.key~=identity.key then return true end
+            if b.key==identity.key and a.key~=identity.key then return false end
+        end
+        if a.name==b.name then return a.key<b.key end
+        return a.name<b.name
+    end)
+    return options
+end
+function R.CollectionFor(classId,key)
+    local options=R.CollectionOptions(classId)
+    if key then for _,row in ipairs(options) do if row.key==key then return row end end;return nil end
+    return options[1]
+end
+
 -- A saved template is a separate, local rune plan, never a character loadout.
 function R.CurrentTemplate()
     local t=T.template
     if t and not t.talentGroup and not t.pet and not t.inspect and T.Valanior and T.Valanior.Classes[t.class] then return t end
 end
 local plans=setmetatable({}, {__mode='k'})
-function R.TemplateState(template)
+function R.TemplateState(template,collectionKey)
     if not template or not ValaniorDatabase or not T.Valanior then return end
     local c=T.Valanior.Classes[template.class];if not c then return end
     local s=plans[template]
@@ -157,6 +216,13 @@ function R.TemplateState(template)
         plans[template]=s
     end
     s:Sync()
+    local collection=R.CollectionFor(c.id,collectionKey)
+    s.collection=collection;s.collectionReady=collection and collection.ready==true or false
+    s.owned={};s.banished={}
+    if s.collectionReady then
+        for group,spell in pairs(collection.owned) do if s.byGroup[group] and s.db.Runes[spell] then s.owned[group]=spell end end
+        for group,v in pairs(collection.banished or {}) do if s.byGroup[group] then s.banished[group]=v end end
+    end
     return s
 end
 function R.HookAlert(alert)
@@ -187,9 +253,15 @@ function R.Connect()
     if R.hooked==RunesAIO then return true end
     for _,key in ipairs({'ON_PLAYER_LOGIN','ON_NEW_RUNE','ON_REFRESH_SLOT_RUNE','ON_REFRESH_LOADOUT'}) do if type(RunesAIO[key])~='function' then return false end end
     hooksecurefunc(RunesAIO,'ON_PLAYER_LOGIN',function(_,known,banished,loadouts,slots)
-        R.state:Snapshot(known,banished,loadouts,slots);R.requested=false;notify()
+        if R.state:Snapshot(known,banished,loadouts,slots) then
+            R.CacheSnapshot(R.Identity(),R.state.owned,R.state.banished)
+        end
+        R.requested=false;notify()
     end)
-    hooksecurefunc(RunesAIO,'ON_NEW_RUNE',function(_,spell) R.state:NewRune(spell);notify() end)
+    hooksecurefunc(RunesAIO,'ON_NEW_RUNE',function(_,spell)
+        if R.state:NewRune(spell) and R.state.ready then R.CacheSnapshot(R.Identity(),R.state.owned,R.state.banished) end
+        notify()
+    end)
     hooksecurefunc(RunesAIO,'ON_REFRESH_SLOT_RUNE',function(_,slots) R.state:SetSlots(slots);notify() end)
     hooksecurefunc(RunesAIO,'ON_REFRESH_LOADOUT',function(_,loadouts) R.state:SetLoadouts(loadouts);notify() end)
     R.hooked=RunesAIO;return true
@@ -201,8 +273,16 @@ function R.Request(force)
 end
 if CreateFrame then
     local f=CreateFrame('Frame')
-    f:RegisterEvent('ADDON_LOADED');f:RegisterEvent('PLAYER_LOGIN')
-    f:SetScript('OnEvent',function()
-        R.Connect()
+    f:RegisterEvent('ADDON_LOADED');f:RegisterEvent('PLAYER_LOGIN');f:RegisterEvent('PLAYER_ENTERING_WORLD')
+    f:SetScript('OnEvent',function(_,event)
+        if R.Connect() and T.db and R.Identity() and (event=='PLAYER_LOGIN' or event=='PLAYER_ENTERING_WORLD' or (IsLoggedIn and IsLoggedIn())) then
+            local identity=R.Identity()
+            -- A native snapshot can arrive before AceDB finishes initializing.
+            -- Persist it once the session identity and DB are both available.
+            if R.state.ready and R.state.classId==identity.classId then
+                local record=R.CollectionFor(identity.classId,identity.key)
+                if not record or not record.ready then R.CacheSnapshot(identity,R.state.owned,R.state.banished) end
+            else R.Request(false) end
+        end
     end)
 end

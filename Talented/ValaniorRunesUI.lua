@@ -51,7 +51,14 @@ local function renderRows()
             local d=s.db.Runes[spell];local name,icon=info(spell);b.icon:SetTexture(icon or row.icon or 'Interface\\Icons\\INV_Misc_QuestionMark')
             local col=(owned or template) and (colors[d.quality] or 'ffffff') or '888888'
             b.name:SetText('|cff'..col..(name or row.name)..'|r')
-            local status=template and ((equipped and '|cff00ff00Planned|r ' or '')..(quality[d.quality] or 'Rank')) or not s.ready and 'Unknown' or (equipped and '|cff00ff00Equipped|r') or (owned and (quality[d.quality] or 'Collected')) or (s.banished[row.group] and '|cffffaa00Banished|r') or 'Missing'
+            local status
+            if template then
+                local known=owned and s.db.Runes[owned]
+                local collected=not s.collectionReady and 'Unscanned' or known and ('|cff00ff00Known '..(quality[known.quality] or 'Rank')..'|r') or s.banished[row.group] and '|cffffaa00Banished|r' or 'Missing'
+                status=(equipped and ('|cff00ffffPlan '..(quality[d.quality] or 'Rank')..'|r · ') or '')..collected
+            else
+                status=not s.ready and 'Unknown' or (equipped and '|cff00ff00Equipped|r') or (owned and (quality[d.quality] or 'Collected')) or (s.banished[row.group] and '|cffffaa00Banished|r') or 'Missing'
+            end
             b.status:SetText((row.slotType==1 and 'Combat' or 'Utility')..'  ·  '..status)
             b:Show()
         else b:Hide() end
@@ -76,15 +83,20 @@ local function refresh()
     local template=R.CurrentTemplate()
     local changed=panel.context~=template
     panel.context=template
-    local s=template and R.TemplateState(template) or (not template and R.state)
+    if changed then panel.filter='All';panel.offset=0;panel.collectionKey=nil end
+    local s=template and R.TemplateState(template,panel.collectionKey) or (not template and R.state)
     panel.state=s
-    if changed then panel.filter='All';panel.offset=0 end
+    if template and s and s.collection then panel.collectionKey=s.collection.key end
+    local collectionOptions=template and s and R.CollectionOptions(s.classId) or {}
+    panel.collectionNote:SetText(template and not (s and s.collectionReady) and ('Log into a '..template.class:sub(1,1)..template.class:sub(2):lower()..' to scan known runes.') or '')
+
     panel.title:SetText(template and 'Talented – Template Runes' or 'Talented – Rune Collection')
     panel.help:SetText(template and 'Click to add/remove; right-click a planned rune to change rank.' or 'Click collected rune to equip; click equipped rune or slot to remove.')
     panel.filterButtons.Equipped:SetText(template and 'Planned' or 'Equipped')
+    panel.filterButtons.Collected:SetText(template and 'Known' or 'Collected')
     for _,name in ipairs({'All','Collected','Missing','Equipped'}) do
         local b=panel.filterButtons[name]
-        if panel.filter==name or (template and (name=='Collected' or name=='Missing')) then b:Disable() else b:Enable() end
+        if panel.filter==name then b:Disable() else b:Enable() end
     end
     if template then panel.original:Disable();panel.refreshButton:Disable() else panel.original:Enable();panel.refreshButton:Enable() end
     panel.suppress:SetChecked(T.db and T.db.profile.suppressRuneAlert or false)
@@ -92,9 +104,14 @@ local function refresh()
     if s then
         list=s:List(panel.filter,panel.search:GetText(),panel.slotFilter)
         local total=#s.entries;local collected=#s:List('Collected')
-        panel.progress:SetText(template and ('Template: '..template.name..'   |   Showing: '..#list) or s.ready and ('Collected: '..collected..' / '..total..'   |   Showing: '..#list) or ('Catalogue: '..total..' runes | Waiting for collection data'))
+        panel.progress:SetText(template and ('Template: '..template.name..'  |  Known: '..(s.collectionReady and collected or '?')..'  |  Showing: '..#list) or s.ready and ('Collected: '..collected..' / '..total..'   |   Showing: '..#list) or ('Catalogue: '..total..' runes | Waiting for collection data'))
         panel.slotCount:SetText(s.ready and (s:SlotCount(1)..'/14 Combat   '..s:SlotCount(2)..'/2 Utility') or 'Waiting for equipped runes')
-        local active=template and 'Saved with template' or 'Loadouts'
+        local active=template and ('Collection: '..(s.collection and s.collection.name or 'Unscanned')) or 'Loadouts'
+        if template then
+            local stamp=s.collectionReady and s.collection.scanned
+            local formatted=stamp and date and date('%m/%d %H:%M',stamp)
+            panel.createLoadout:SetText(stamp and ('Last scan: '..(formatted or 'Saved')) or 'Not scanned')
+        else panel.createLoadout:SetText('New loadout') end
         for _,l in ipairs(s.loadouts) do if l.active then active=l.title end end
         panel.loadout:SetText(active)
     else panel.progress:SetText('Valanior rune data unavailable.');panel.slotCount:SetText('');panel.loadout:SetText('Loadouts') end
@@ -122,7 +139,11 @@ local function refresh()
             b.icon:Hide();b:Disable()
         end
     end
-    for _,b in ipairs({panel.loadout,panel.createLoadout}) do if s and s.ready and not template then b:Enable() else b:Disable() end end
+    if template then
+        if #collectionOptions>0 then panel.loadout:Enable() else panel.loadout:Disable() end
+        panel.createLoadout:Disable()
+    elseif s and s.ready then panel.loadout:Enable();panel.createLoadout:Enable()
+    else panel.loadout:Disable();panel.createLoadout:Disable() end
 end
 R.RefreshUI=refresh
 local function actionState()
@@ -159,12 +180,26 @@ local function createPanel()
     f.title=label(f,'Talented – Rune Collection',16,-13,'GameFontNormalLarge')
     f.progress=label(f,'',238,-17,'GameFontHighlight')
     f.slotCount=label(f,'',16,-54,'GameFontHighlightSmall')
+    f.collectionNote=label(f,'',238,-459,'GameFontHighlightSmall')
+    f.collectionNote:SetTextColor(1,.8,.25)
     f.loadout=button(f,'Loadouts',194,14,-79,function(self)
-        local s=actionState();if not s or s.isTemplate or not s.ready then return end
-        local menu={{text='Select loadout',isTitle=true,notCheckable=true}}
-        for _,l in ipairs(s.loadouts) do
-            local id=l.id
-            menu[#menu+1]={text=l.title,checked=l.active,func=function()local state=actionState();if state and not state.isTemplate then state:ActivateLoadout(id)end end}
+        local s=actionState();if not s or not s.ready then return end
+        local menu
+        if s.isTemplate then
+            local template=f.context
+            menu={{text='Compare rune collection',isTitle=true,notCheckable=true}}
+            for _,entry in ipairs(R.CollectionOptions(s.classId)) do
+                local key=entry.key
+                menu[#menu+1]={text=entry.name..(entry.ready and '' or ' (unscanned)'),checked=f.collectionKey==key,func=function()
+                    if R.CurrentTemplate()==template then f.collectionKey=key;f.offset=0;refresh() end
+                end}
+            end
+        else
+            menu={{text='Select loadout',isTitle=true,notCheckable=true}}
+            for _,l in ipairs(s.loadouts) do
+                local id=l.id
+                menu[#menu+1]={text=l.title,checked=l.active,func=function()local state=actionState();if state and not state.isTemplate then state:ActivateLoadout(id)end end}
+            end
         end
         if not f.dropdown then f.dropdown=CreateFrame('Frame','TalentedRunesLoadoutMenu',UIParent,'UIDropDownMenuTemplate') end
         EasyMenu(menu,f.dropdown,self,0,0,'MENU')
@@ -222,7 +257,7 @@ local function createPanel()
         b:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
         b:EnableMouseWheel(true);b:SetScript('OnMouseWheel',wheel)
         b.icon=b:CreateTexture(nil,'ARTWORK');b.icon:SetSize(24,24);b.icon:SetPoint('LEFT',b,'LEFT',2,0)
-        b.name=b:CreateFontString(nil,'OVERLAY','GameFontHighlight');b.name:SetPoint('LEFT',b,'LEFT',32,0);b.name:SetWidth(310);b.name:SetJustifyH('LEFT')
+        b.name=b:CreateFontString(nil,'OVERLAY','GameFontHighlight');b.name:SetPoint('LEFT',b,'LEFT',32,0);b.name:SetWidth(255);b.name:SetJustifyH('LEFT')
         b.status=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');b.status:SetPoint('RIGHT',b,'RIGHT',-6,0)
         if b.RegisterForClicks then b:RegisterForClicks('LeftButtonUp','RightButtonUp') end
         b:SetScript('OnEnter',function(self)

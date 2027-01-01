@@ -16,9 +16,10 @@ Built specifically for Valanior's custom four-tree talent system on the 3.3.5a c
 
 - Four talent trees per class, Valanior prerequisites, and a 61-point planner.
 - **Actions → Import template**: paste a Valanior calculator talent URL. **Actions → Export template → Valanior** exports talents; rune plans are saved locally and are not included in calculator links.
-- **Set as target** returns to the active editable spec. Reset uses the native confirmation dialog; no automatic respec.
+- **Set as target** returns to the active editable spec. Current/target badges show how many points you have and need. Reset uses the native confirmation dialog; no automatic respec.
 - Drag learned active talent spells to your bars; search spell names and tooltip effects across all four trees; use the **i** button for specialization details.
 - Live rune collection, rune loadouts, search/filters, and rank-aware rune plans in templates. Template editing does not spend talents or send rune commands to the server.
+- Log into each character once to scan their known runes. The template's **Collection** selector compares characters of the same class and realm individually.
 
 ## Compatibility and support
 
